@@ -58,7 +58,7 @@ smoothing against the selected or supplied standard.}
 \code{brass_logit = TRUE}.}
 
 \item{HIV_prev, HIV_art, HIV_5q0}{Optional HIV prevalence, ART coverage, and
-child mortality inputs for the HIV variant.}
+child mortality inputs for the HIV variant. All must be proportions between 0 and 1.}
 
 \item{is.HIV}{Logical. Whether to use the HIV-adjusted one-observation
 conversion.}

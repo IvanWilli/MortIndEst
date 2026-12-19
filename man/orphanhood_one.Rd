@@ -55,9 +55,11 @@ orphanhood_one(
 
 \item{HIV_prop_partner}{numeric. Estimate of the proportion of men with infected female partner.}
 
-\item{e0_accept}{integer vector. Range acceptable when calculating the median of implied level by age (avoid non-possible extrapolations). By deafult between 20 and 100.}
+\item{HIV_prev}{numeric. Population-based HIV prevalence by age, expressed as proportions between 0 and 1 (for example, \code{0.10} for 10\%). If supplied, use the HIV/AIDS variant.}
 
-\item{HIV_prev_males}{numeric. Estimates of population-based estimate of HIV prevalence among men by age. If some value is assigned, then will be assumed AIDS variation of the method.}
+\item{HIV_art}{numeric. Antiretroviral therapy (ART) coverage by age, expressed as proportions between 0 and 1 (for example, \code{0.50} for 50\%).}
+
+\item{e0_accept}{integer vector. Range acceptable when calculating the median of implied level by age (avoid non-possible extrapolations). By deafult between 20 and 100.}
 }
 \description{
 Follows IUSSP (2012) implementation for estimate adult mortality from orphanhood data, based in Timaeus (1992).
@@ -82,7 +84,8 @@ publ_rr <- data.frame(
   q15_45 = c(0.072, 0.085, 0.096, 0.110, 0.126, 0.143, 0.137, 0.159, 0.167),
   Date     = c(1994.2, 1992.1, 1990.1, 1988.5, 1987.0, 1985.9, 1985.5, NA, NA))
 round(publ_rr$q15_45-irak_1997$adult_mort_index$q15_45, 2)
-# Orphanhood HIV
+
+# Orphanhood HIV IUSSP Manual
 # maternal Kenya HIV 1999 ("AM_Orphanhood_OneCensus_AIDS Kenya_v2.xlsx")
 standard_iusssp_aids <- data.frame(age = seq(15, 85, 5),
                                    lx = c(0.8847,0.8603, 0.8173,0.7677, 0.7247,0.6913, 0.6645,0.6281, 0.5783,0.5110, 0.4225,0.3149, 0.2012,0.1021, 0.0377))

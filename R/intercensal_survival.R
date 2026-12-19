@@ -18,13 +18,12 @@
 #' * `logit` based on Preston (2001, section 11.5.2)
 #' @param ages_fit integer vector. Ages to be considered when calculating the median of implied level by age. By default 10 to 70, but depends data and method.
 #' @param e0_accept integer vector. Range acceptable when calculating the median of implied level by age (avoid non-possible extrapolations). By deafult between 20 and 100.
-#' @param q01_q05 numeric. Both values in case final life table be computed considering child mortality input values.
-#' @param span_pre_smooth numeric. smooth is applied to survival ratios by age in case is not null. Value is `span` parameter from `loess` function (between 0 and 1). Default `FALSE`.
+#' @param q01_q05 numeric vector. Infant (1q0) and under-five (5q0) death probabilities, in that order, used to compute the final life table. Supply proportions between 0 and 1, for example `c(0.03, 0.05)` for 3% and 5%.
 #' @param mlt_e0_logit_feeney numeric. Level as reference in `logit` and `feeney` methods.
-#' @param mlt_input_data data.frame. By default is used data from  \code{Morcast} package. But specific model can be included (be sure same columns are included with same names), ant that `mlt_family` be included as category in `type` column.
+#' @param mlt_data_input data.frame. By default is used data from  \code{Morcast} package. But specific model can be included (be sure same columns are included with same names), ant that `mlt_family` be included as category in `type` column.
 #' @param extrapLaw character. Which mortality law is chosen for extension to 100 age in lt output. See `Demotools::lt_abridged` for mode details
-#' @param HIV_prev numeric. Estimates of population-based estimate of HIV prevalence by age. If some value is assigned, then will be assumed AIDS variation of the method based on Spectrum patterns.
-#' @param HIV_art numeric. Estimate of proportion using antiretroviral therapy (ART).
+#' @param HIV_prev numeric. Population-based HIV prevalence, expressed as a proportion between 0 and 1 (for example, `0.10` for 10%). Supply together with `HIV_art` to use the HIV/AIDS variant based on Spectrum patterns.
+#' @param HIV_art numeric. Antiretroviral therapy (ART) coverage, expressed as a proportion between 0 and 1 (for example, `0.50` for 50%). Supply together with `HIV_prev`.
 #' @export
 #' @examples
 #' \dontrun{
@@ -73,8 +72,7 @@
 #'   e0_accept = c(51,57),
 #'   ages_fit = seq(0,40,5))
 #'
-#' # Feeney (2002, ESA/P/WP.175): japan females 1960-1970. OK - level at age 5, 68.7 (page 27)
-#' # level 72.5 has ~ e80=6.06. It´s not exact but very accurate
+#' # Feeney (2002, ESA/P/WP.175): japan females 1960-1970. 
 #' japan_feeney <- intercensal_survival(
 #'   c1 <- c(3831870,4502304,5397061,4630775,4193184,4114704,3770907,3274822,
 #'           2744786,2559755,2160716,1839025,1494043,1133409,870238,577972,313781, 131547),
@@ -89,8 +87,10 @@
 #'   method = "feeney",
 #'   ages_fit = 5,
 #'   mlt_e0_logit_feeney = 72.5)
+#' # OK - level at age 5, 68.7 (page 27). 
+#' # level 72.5 has ~ e80=6.06. It´s not exact but very accurate
 #'
-#' # Preston (1983) logit - r. Indian Females 1961-1971 - OK e5 = 51
+#' # Preston (1983) logit - r. Indian Females 1961-1971
 #' india_preston <- intercensal_surv_Preston_logit_var_r(
 #'         c1 = c(32889570, 31569832, 23003038, 17262494, 19113102, 18031562,
 #'                14837941, 11846139, 10758321, 8310282, 7966324, 4540060, 5521764,
@@ -107,10 +107,10 @@
 #'        mlt_e0 = 50,
 #'        ages_fit = seq(5,65,5),
 #'        q0_5 = 1 - .776)
+#' # OK e5 = 51
 #'
 #' # variable-r (Preston-Bennet): PANAMA 1960-1970 from UNX (Table 186). - OK
 #' # It´s picked ages_fit 10:30 as Manual choose, because growing too much below that
-#' # promedio e(10) 17.1 ~ 60.3, en comparación con 60.1
 #' panama_var_r <- intercensal_survival(
 #'   c1 = c(90071,76598,63635,54431,45634,37818,32179,28724,23974,20618,15068,11999,10283,6737,5242,6756),
 #'   c2 = c(114017,106944,85253,73381,63010,50924,40885,36115,29409,25360,21775,17632,13004,10061,6690,9873),
@@ -123,6 +123,7 @@
 #'   method = "var-r",
 #'   ages_fit = 10:30)
 #' }
+#' # average e(10) 17.1 ~ 60.3, pretty close to 60.1
 
 # general function ---------------------------------------------------
 intercensal_survival <- function(c1,
@@ -138,8 +139,7 @@ intercensal_survival <- function(c1,
                                   e0_accept = c(20, 100),
                                   q01_q05 = NULL,
                                   mlt_e0_logit_feeney = NULL,
-                                  span_pre_smooth = NULL,
-                                  mlt_input_data = NULL,
+                                  mlt_data_input = NULL,
                                   HIV_prev = NULL,
                                   HIV_art = NULL,
                                   extrapLaw = "makeham",
@@ -213,21 +213,15 @@ intercensal_survival <- function(c1,
   if(all(ages_fit %in% ages_nSx_greater1)) 
     stop("All survival ratios greater than 1 in fitting ages")
 
-  # pre-smooth on nSx
-  if(!is.null(span_pre_smooth)){
-    surv_data$nSx[!is.na(surv_data$nSx)] <- loess(nSx ~ age, data = surv_data, span = span_pre_smooth) %>%
-      predict(age = surv_data$age[!is.na(surv_data$nSx)])
-  }
-
   # select family and standardize for same age_int, OAG and risk interval
-  if(!is.null(mlt_input_data)){
-    if(!all(colnames(mlt_input_data) %in% colnames(MortCast::MLTlookup))) stop("Be sure to have same col names and cathegories than MortCast::MLTlookup")
-    mlt_data <- mlt_data_input %>% mutate(type = "user", e0 = "user")
+  if(!is.null(mlt_data_input)){
+    if(!all(colnames(mlt_data_input) %in% colnames(MortCast::MLTlookup))) stop("Be sure to have same col names and cathegories than MortCast::MLTlookup")
+    mlt_data <- mlt_data_input %>% dplyr::mutate(type = "user", e0 = "user")
     mlt_e0_logit_feeney <- "user"
   }else{
     if(!is.HIV){
       this_sex <- ifelse(sex == "f", 2, 1)
-      mlt_this_family_all_ages <- MortCast::MLTlookup %>% filter(type %in% mlt_family, sex == this_sex)
+      mlt_this_family_all_ages <- MortCast::MLTlookup %>% dplyr::filter(type %in% mlt_family, sex == this_sex)
       # e0 should be rounded to proximate available level
       mlt_e0_logit_feeney <- round(mlt_e0_logit_feeney/2.5,0)*2.5
     }else{
@@ -238,16 +232,16 @@ intercensal_survival <- function(c1,
         hiv_svd_comp_x <- predictNQX(this_sex,
                                      cm = q01_q05[2],
                                      am = x,
-                                     hiv = HIV_prev,
-                                     art = HIV_art,
-                                     adult = "q45") %>% pull()
-        lx_hiv_svd_comp_x <- lt_id_q_l(expit(hiv_svd_comp_x))
-        lt_abridged(lx = lx_hiv_svd_comp_x[c(0,1,seq(5,100,5))+1], Age = c(0,1,seq(5,100,5))) %>%
-          mutate(type = "HIVSpectrum", sex = ifelse(sex== "f", 2, 1)) %>%
-          group_by(type) %>%
-          mutate(e0 = ex[Age == 0])}) %>%
-        bind_rows() %>%
-        select(type, e0, sex, age = Age, mx = nMx, lx, Lx = nLx)
+                                     hiv = HIV_prev * 100,
+                                     art = HIV_art * 100,
+                                     adult = "q45") %>% dplyr::pull()
+        lx_hiv_svd_comp_x <- DemoTools::lt_id_q_l(expit(hiv_svd_comp_x))
+        DemoTools::lt_abridged(lx = lx_hiv_svd_comp_x[c(0,1,seq(5,100,5))+1], Age = c(0,1,seq(5,100,5))) %>%
+          dplyr::mutate(type = "HIVSpectrum", sex = ifelse(sex== "f", 2, 1)) %>%
+          dplyr::group_by(type) %>%
+          dplyr::mutate(e0 = ex[Age == 0])}) %>%
+        dplyr::bind_rows() %>%
+        dplyr::select(type, e0, sex, age = Age, mx = nMx, lx, Lx = nLx)
       mlt_family <- "HIVSpectrum"
       if(method %in% c("feeney", "logit")){
         actual_levels <- unique(mlt_this_family_all_ages$e0)
@@ -303,26 +297,26 @@ intercensal_survival <- function(c1,
     surv_data_method <- data.frame(age = age, c1 = c1, c2 = c2) %>%
       dplyr::mutate(c1_cum = purrr::accumulate(c1, `+`, .dir = "backward"),
                     c2_cum = purrr::accumulate(c2, `+`, .dir = "backward")) %>%
-      dplyr::inner_join(this_mlt_family %>% select(type, age, e0, nSx_mlt = nSx), by = "age") %>%
+      dplyr::inner_join(this_mlt_family %>% dplyr::select(type, age, e0, nSx_mlt = nSx), by = "age") %>%
       dplyr::arrange(type, e0, age) %>%
       dplyr::group_by(type, e0) %>%
-      dplyr::mutate(c1_bproj = lead(c2, interc_length, default = NA)/ nSx_mlt,
-                    c2_fproj = case_when(age < OAG ~ lag(c1 * nSx_mlt, interc_length, default = NA),
-                                         T ~ lag(c1_cum * nSx_mlt, interc_length, default = NA)),
+      dplyr::mutate(c1_bproj = dplyr::lead(c2, interc_length, default = NA)/ nSx_mlt,
+                    c2_fproj = dplyr::case_when(age < OAG ~ dplyr::lag(c1 * nSx_mlt, interc_length, default = NA),
+                                         T ~ dplyr::lag(c1_cum * nSx_mlt, interc_length, default = NA)),
                     c1_bproj_cum = ifelse(is.na(c1_bproj), NA, purrr::accumulate(c1_bproj, sum, .dir = "backward", na.rm = T)),
-                    c2_fproj_cum = ifelse(is.na(c2_fproj), NA, purrr::accumulate(c2_fproj, sum, .dir = "backward", na.rm = T))) %>% ungroup()
+                    c2_fproj_cum = ifelse(is.na(c2_fproj), NA, purrr::accumulate(c2_fproj, sum, .dir = "backward", na.rm = T))) %>% dplyr::ungroup()
 
     # get best level for each direction
     if(method == "bproj"){
-      obs_data <- surv_data_method %>% dplyr::select(age, c1_cum) %>% distinct()
+      obs_data <- surv_data_method %>% dplyr::select(age, c1_cum) %>% dplyr::distinct()
       mlt_data <- surv_data_method %>% dplyr::select(age, type, e0, c1_cum = c1_bproj_cum)
       mlt_closest <- interp_level_mlt(obs_data, mlt_data, "e0", "c1_cum")
     }
     if(method == "fproj"){
-      obs_data <- surv_data_method %>% dplyr::select(age, c2_cum) %>% distinct()
+      obs_data <- surv_data_method %>% dplyr::select(age, c2_cum) %>% dplyr::distinct()
       mlt_data <- surv_data_method %>% dplyr::select(age, type, e0, c2_cum = c2_fproj_cum)
       mlt_closest <- interp_level_mlt(obs_data, mlt_data, "e0", "c2_cum") %>%
-        dplyr::mutate(e0_interp = lead(e0_interp, interc_length))
+        dplyr::mutate(e0_interp = dplyr::lead(e0_interp, interc_length))
     }
   }
 
@@ -374,7 +368,7 @@ intercensal_survival <- function(c1,
   # given selected method, get best general level for all ages
   mlt_level <- mlt_closest %>%
     dplyr::filter(age %in% ages_fit) %>%
-    mutate(e0_interp = ifelse(e0_interp < e0_accept[1], e0_accept[1],
+    dplyr::mutate(e0_interp = ifelse(e0_interp < e0_accept[1], e0_accept[1],
                               ifelse(e0_interp > e0_accept[2], e0_accept[2],
                                      e0_interp))) %>%
     dplyr::group_by(type) %>%
@@ -388,12 +382,14 @@ intercensal_survival <- function(c1,
   # e0 in accepted borders or within family range
   if(all(mlt_level$median_e0 <= e0_accept[1]) | all(mlt_level$median_e0 >= e0_accept[2])) 
     stop("Resulting e(0) is out of range of e0_accept range.")
-  if(all(!between(mlt_level$median_e0, min(mlt_this_family_all_ages$e0), max(mlt_this_family_all_ages$e0)))) 
+  if(all(!dplyr::between(mlt_level$median_e0, min(mlt_this_family_all_ages$e0), max(mlt_this_family_all_ages$e0)))) 
     stop(paste0("Resulting e(0) is out of range for family ", mlt_family, ". Consider another family or method."))
 
   # get mlt best fit interpolating lx
   lx_mlt_level <- interp_level_mlt(
-      mlt_level %>% select(type, e0 = median_e0) %>% expand_grid(age = c(0,1,seq(5,100,5))),
+      mlt_level %>% 
+        dplyr::select(type, e0 = median_e0) %>% 
+        tidyr::expand_grid(age = c(0,1,seq(5,100,5))),
       mlt_this_family_all_ages %>%
         dplyr::filter(type %in% mlt_family, sex == this_sex) %>%
         dplyr::select(type, age, e0, lx),
@@ -402,7 +398,7 @@ intercensal_survival <- function(c1,
   # logit method using match results
   if(method == "logit"){
     match_mlt_e0 <- mlt_level %>% dplyr::mutate(mlt_e0 = round(median_e0/2.5)*2.5)
-    lx_mlt_level <- map_df(mlt_family, function(X){
+    lx_mlt_level <- purrr::map_df(mlt_family, function(X){
       if(is.null(mlt_e0_logit_feeney) | is.HIV){
         # message("logit e0 input is taken from match method level result")
         mlt_e0 <-  match_mlt_e0$mlt_e0[match_mlt_e0$type==X]
@@ -436,7 +432,7 @@ intercensal_survival <- function(c1,
       lx_logit_rr <- interp_level_mlt(data.frame(age =  c(0,1,seq(5,100,5)), e5 = e5_hat),
                                       mlt_this_family_all_ages %>%
                                         dplyr::filter(type == X) %>%
-                                        group_by(type, e0) %>%
+                                        dplyr::group_by(type, e0) %>%
                                         dplyr::mutate(Tx = purrr::accumulate(Lx, `+`, .dir = "backward"), ex = Tx/lx) %>%
                                         dplyr::mutate(e5 = ex[age==5]) %>%
                                         dplyr::ungroup() %>%
@@ -450,7 +446,7 @@ intercensal_survival <- function(c1,
   # if both infant and child input are ok, impute first ages and recalculate lx
   if(length(q01_q05) == 2){
     lx_mlt_level <- lx_mlt_level %>%
-      dplyr::mutate(lx_interp = case_when(age == 1 ~ 1e5 * (1-q01_q05[1]),
+      dplyr::mutate(lx_interp = dplyr::case_when(age == 1 ~ 1e5 * (1-q01_q05[1]),
                                           age == 5 ~ 1e5 * (1-q01_q05[2]),
                                           T ~ lx_interp))
   }
@@ -478,14 +474,13 @@ intercensal_survival <- function(c1,
                   selected_level = mlt_level,
                   rank_match = mlt_closest,
                   surv_data = surv_data)
-  if(!is.null(span_pre_smooth)) mlt_out$plotplot_smooth_nSx <- plot(plot_smooth_nSx)
   return(mlt_out)
 }
 
 
 # Preston logit r ---------------------------------------------------------
 
-#Estimate life expectancy at age 5 (`e(5)`) using cohort relationship between two censuses, based on r-variable methods.
+# Estimate life expectancy at age 5 (`e(5)`) using cohort relationship between two censuses, based on r-variable methods.
 # Method developed by Preston (2001, section 11.5.2)
 intercensal_surv_Preston_logit_var_r <- function(c1,
                                                  c2,
@@ -505,8 +500,8 @@ intercensal_surv_Preston_logit_var_r <- function(c1,
   age1_int <- max(unique(diff(age1)))
   age2_int <- max(unique(diff(age2)))
   age_int <- max(age1_int, age2_int)
-  c1 <- data.frame(c1=c1, age1=trunc(age1/age_int)*age_int) %>% group_by(age1) %>% summarise(c1 = sum(c1)) %>% pull(c1)
-  c2 <- data.frame(c2=c2, age2=trunc(age2/age_int)*age_int) %>% group_by(age2) %>% summarise(c2 = sum(c2)) %>% pull(c2)
+  c1 <- data.frame(c1=c1, age1=trunc(age1/age_int)*age_int) %>% dplyr::group_by(age1) %>% dplyr::summarise(c1 = sum(c1)) %>% dplyr::pull(c1)
+  c2 <- data.frame(c2=c2, age2=trunc(age2/age_int)*age_int) %>% dplyr::group_by(age2) %>% dplyr::summarise(c2 = sum(c2)) %>% dplyr::pull(c2)
   age <- seq(0, min(max(age1), max(age2)), age_int)
   OAG <- max(age)
   ages <- length(age)
@@ -553,7 +548,7 @@ intercensal_surv_Preston_logit_var_r <- function(c1,
                   ratio_rc = exp(-r_cum_5)*(1-q0_5)/c_a)
 
  # regression
-  regression_data <- inner_join(surv_data, mlt_data, by = "age") %>% dplyr::filter(age >= 5)
+  regression_data <- dplyr::inner_join(surv_data, mlt_data, by = "age") %>% dplyr::filter(age >= 5)
   model <- lm(ratio_rc ~ `q5a/p5a`, data = regression_data, subset = age %in% ages_fit)
   plot_obs_fit <- ggplot2::ggplot(regression_data %>% dplyr::filter(age %in% ages_fit), aes(ratio_rc, `q5a/p5a`)) +
     ggplot2::geom_point() +
@@ -569,7 +564,7 @@ intercensal_surv_Preston_logit_var_r <- function(c1,
     if(verbose) message("Revise age fit selection. results were truncated for alpha on limits .1 or 3")
   }
   regression_data <- regression_data %>%
-    dplyr::mutate(p5a_hat = 1/(1+`q5a/p5a`*K), nLx = (p5a_hat + lead(p5a_hat))/2*5)
+    dplyr::mutate(p5a_hat = 1/(1+`q5a/p5a`*K), nLx = (p5a_hat + dplyr::lead(p5a_hat))/2*5)
 
   # find ex for last age
   last_age <- max(surv_data$age)
@@ -618,18 +613,18 @@ intercensal_surv_feeney <- function(c1,
 
   # complete Feeney development
   surv_data <- surv_data %>%
-    mutate(lx_l2.5 = (lx_l2.5+lag(lx_l2.5))/2,
-           Lx5_l2.5 = (lx_l2.5 + lead(lx_l2.5))*age_int/2)
+    dplyr::mutate(lx_l2.5 = (lx_l2.5+dplyr::lag(lx_l2.5))/2,
+           Lx5_l2.5 = (lx_l2.5 + dplyr::lead(lx_l2.5))*age_int/2)
 
   # depending TOAGless5_l2.5 is given, can return full e_x or temporary until OAG-5
   if(is.null(TOAGless5_l2.5)){
     surv_data <- surv_data %>%
-     mutate(Tx_l2.5 = purrr::accumulate(Lx5_l2.5, sum, .dir = "backward", na.rm=T),
+     dplyr::mutate(Tx_l2.5 = purrr::accumulate(Lx5_l2.5, sum, .dir = "backward", na.rm=T),
             Tx_l2.5 = ifelse(age == 0, NA, Tx_l2.5),
             ex_temp = Tx_l2.5/lx_l2.5)
   }else{
     surv_data <- surv_data %>%
-      mutate(Lx5_l2.5 = ifelse(age == last(age), TOAGless5_l2.5, Lx5_l2.5),
+      dplyr::mutate(Lx5_l2.5 = ifelse(age == dplyr::last(age), TOAGless5_l2.5, Lx5_l2.5),
              Tx_l2.5 = purrr::accumulate(Lx5_l2.5, sum, .dir = "backward", na.rm=T),
              Tx_l2.5 = ifelse(age == 0, NA, Tx_l2.5),
              ex = Tx_l2.5/lx_l2.5)
@@ -650,8 +645,8 @@ intercensal_surv_var_r <- function(c1,
   age1_int <- max(unique(diff(age1)))
   age2_int <- max(unique(diff(age2)))
   age_int <- max(age1_int, age2_int)
-  c1 <- data.frame(c1=c1, age1=trunc(age1/age_int)*age_int) %>% group_by(age1) %>% summarise(c1 = sum(c1)) %>% pull(c1)
-  c2 <- data.frame(c2=c2, age2=trunc(age2/age_int)*age_int) %>% group_by(age2) %>% summarise(c2 = sum(c2)) %>% pull(c2)
+  c1 <- data.frame(c1=c1, age1=trunc(age1/age_int)*age_int) %>% dplyr::group_by(age1) %>% dplyr::summarise(c1 = sum(c1)) %>% dplyr::pull(c1)
+  c2 <- data.frame(c2=c2, age2=trunc(age2/age_int)*age_int) %>% dplyr::group_by(age2) %>% dplyr::summarise(c2 = sum(c2)) %>% dplyr::pull(c2)
   age <- seq(0, min(max(age1), max(age2)), age_int)
   OAG <- max(age)
   ages <- length(age)
@@ -711,7 +706,7 @@ lt_ManualX_variable_r <- function(age, Nx1, Nx2, ts, radix = 1000, full_lt = T){
 
   if(full_lt == F){
     DT_lt[nrow(DT_lt), n_r_x := NA_real_]
-    DT_lt[, Rx := 0.5 * n_before * replace_na(n_r_x, 0) +
+    DT_lt[, Rx := 0.5 * n_before * tidyr::replace_na(n_r_x, 0) +
              cumsum(data.table::shift(n_before, fill = 0) * data.table::shift(n_r_x, fill = 0))]
     # only in Preston (1983) does he do this.
     DT_lt[1, Rx := NA_real_]

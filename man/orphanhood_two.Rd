@@ -147,20 +147,16 @@ standard_iusssp <- data.frame(
   lx = c(
     0.8868, 0.8763, 0.8621, 0.8467, 0.8296,
     0.8094, 0.7845, 0.7527, 0.7096, 0.6515,
-    0.5724, 0.4700, 0.3443, 0.2101, 0.0962
-  )
-)
+    0.5724, 0.4700, 0.3443, 0.2101, 0.0962))
 
 # Timaeus variant: Salomons 1986-1999 paternal orphanhood example.
 salomons_1986_1999_paternal <- orphanhood_two(
   prop1_not_orphan = c(
     0.9644, 0.9340, 0.8862, 0.8088,
-    0.7060, 0.5812, 0.4620, 0.3317
-  ),
+    0.7060, 0.5812, 0.4620, 0.3317),
   prop2_not_orphan = c(
     0.9710, 0.9454, 0.9071, 0.8493,
-    0.7717, 0.6568, 0.5375, 0.3891
-  ),
+    0.7717, 0.6568, 0.5375, 0.3891),
   age1 = seq(5, 40, 5),
   age2 = seq(5, 40, 5),
   date1 = 1986.9,
@@ -264,7 +260,7 @@ sa_masq <- orphanhood_two(
   HIV_pmtct = sa_pmtct,
   mlt_family = "CD_West"
 )
-round(sa_masq$p25_estimates$p25_n, 3)
+round(sa_masq$p25_estimates$p25_n, 3) - c(0.927, 0.884, 0.844, 0.815, 0.774, 0.736, 0.711, 0.687)
 }
 }
 \references{

@@ -119,7 +119,7 @@ widowhood_one <- function(prop_not_widowed,
       #  create a range of patterns, given prev, art and 5q0.
       this_sex <- ifelse(sex_spouse == "f", "female", "male")
       comb <- expand.grid(age = age, q15_45 = seq(.1,.9,.1))
-      mlt_data <- map2_df(comb$age, comb$q15_45, function(x, y){
+      mlt_data <- purrr::map2_df(comb$age, comb$q15_45, function(x, y){
         hiv_svd_comp_x <- predictNQX(this_sex,
                                      cm = brass_logit_5q0[age == x],
                                      am = y,
@@ -216,7 +216,7 @@ widowhood_one <- function(prop_not_widowed,
     # find level for each npy
     obs_data <- wid_data %>% select(age_resp = age, age = n, py_n)
     mlt_data <- this_mlt_family %>% select(type,  age, e0, py_n = py_n_mlt)
-    mlt_closest <- map_dfr(obs_data$age_resp, function(x){
+    mlt_closest <- purrr::map_dfr(obs_data$age_resp, function(x){
       obs_data_x <- obs_data %>% filter(age_resp == x) %>% select(-age_resp)
       interp_level_mlt(obs_data_x, mlt_data, "e0", "py_n") %>% mutate(age_resp = x)
     })
@@ -225,7 +225,7 @@ widowhood_one <- function(prop_not_widowed,
     lx_out <- wid_data %>% filter(!is.na(py_n)) %>%
       left_join(mlt_closest %>% select(type, age_resp, e0_interp), by = c("age" = "age_resp")) %>%
       split(list(.$age, .$type), drop = TRUE) %>%
-      map_df(function(X){
+      purrr::map_df(function(X){
         obs_data <- data.frame(age = c(0,1,seq(5,100,5)), e0 = X$e0_interp)
         mlt_data <- this_mlt_family %>% select(type,  age, e0, lx = lx_mlt) %>% filter(type == unique(X$type))
         mlt_closest <- interp_level_mlt(obs_data, mlt_data, "lx", "e0")

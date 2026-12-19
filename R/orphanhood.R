@@ -15,7 +15,8 @@
 #' @param HIV_prev_antenatal numeric. Estimates of the prevalence by age of HIV infection among women attending antenatal clinics. If some value is assigned, then will be assumed AIDS variation of the method.
 #' @param HIV_vert_transm numeric. Estimate of proportion of infants who acquire HIV from their mothers.
 #' @param HIV_fert_ratio numeric. Estimate of relative level of fertility among HIV-positive women compared with HIV-negative women.
-#' @param HIV_prev_males numeric. Estimates of population-based estimate of HIV prevalence among men by age. If some value is assigned, then will be assumed AIDS variation of the method.
+#' @param HIV_prev numeric. Population-based HIV prevalence by age, expressed as proportions between 0 and 1 (for example, `0.10` for 10%). If supplied, use the HIV/AIDS variant.
+#' @param HIV_art numeric. Antiretroviral therapy (ART) coverage by age, expressed as proportions between 0 and 1 (for example, `0.50` for 50%).
 #' @param HIV_prop_partner numeric. Estimate of the proportion of men with infected female partner.
 #' @param e0_accept integer vector. Range acceptable when calculating the median of implied level by age (avoid non-possible extrapolations). By deafult between 20 and 100.
 #' @export
@@ -37,7 +38,8 @@
 #'   q15_45 = c(0.072, 0.085, 0.096, 0.110, 0.126, 0.143, 0.137, 0.159, 0.167),
 #'   Date     = c(1994.2, 1992.1, 1990.1, 1988.5, 1987.0, 1985.9, 1985.5, NA, NA))
 #' round(publ_rr$q15_45-irak_1997$adult_mort_index$q15_45, 2)
-#' # Orphanhood HIV
+#' 
+#' # Orphanhood HIV IUSSP Manual
 #' # maternal Kenya HIV 1999 ("AM_Orphanhood_OneCensus_AIDS Kenya_v2.xlsx")
 #' standard_iusssp_aids <- data.frame(age = seq(15, 85, 5),
 #'                                    lx = c(0.8847,0.8603, 0.8173,0.7677, 0.7247,0.6913, 0.6645,0.6281, 0.5783,0.5110, 0.4225,0.3149, 0.2012,0.1021, 0.0377))
@@ -55,6 +57,7 @@
 #' rr_45q15 <- c(0.368, 0.179, 0.183, 0.189, 0.183, 0.185, 0.165, 0.161, 0.139)
 #' round((kenya_1999_maternal_aids$q15_45/rr_45q15)-1,2)
 #' }
+
 
 orphanhood_one <- function(prop_not_orphan,
                            age,
@@ -172,10 +175,10 @@ orphanhood_one <- function(prop_not_orphan,
     # No HIV
     if(!is.HIV){
       mlt_data <- MortCast::MLTlookup %>%
-        filter(type %in% mlt_family, sex == ifelse(sex == "f", 2, 1)) %>%
-        mutate(lx = lx/1e5, age_resp = "all")
+        dplyr::filter(type %in% mlt_family, sex == ifelse(sex == "f", 2, 1)) %>%
+        dplyr::mutate(lx = lx/1e5, age_resp = "all")
       # e0 should be rounded to proximate available level
-      brass_logit_e0 <- mlt_data %>% filter(e0 == round(brass_logit_e0/2.5,0)*2.5)
+      brass_logit_e0 <- mlt_data %>% dplyr::filter(e0 == round(brass_logit_e0/2.5,0)*2.5)
     # HIV
     }else{
       if(is.null(brass_logit_5q0) | is.null(HIV_art)) stop("You need 5q0 and/or HIV ART")
@@ -183,55 +186,55 @@ orphanhood_one <- function(prop_not_orphan,
       #  create a range of patterns, given prev, art and 5q0.
       this_sex <- ifelse(maternal, "female", "male")
       comb <- expand.grid(age = age, q15_45 = seq(.1,.9,.1))
-      mlt_data <- map2_df(comb$age, comb$q15_45, function(x, y){
+      mlt_data <- purrr::map2_df(comb$age, comb$q15_45, function(x, y){
         hiv_svd_comp_x <- predictNQX(this_sex,
                                      cm = brass_logit_5q0[age == x],
                                      am = y,
-                                     hiv = HIV_prev[age == x],
-                                     art = HIV_art[age == x],
-                                     adult = "q45") %>% pull()
-        lx_hiv_svd_comp_x <- lt_id_q_l(expit(hiv_svd_comp_x))
-        lt_abridged(lx = lx_hiv_svd_comp_x[c(0,1,seq(5,100,5))+1], Age = c(0,1,seq(5,100,5))) %>%
-          mutate(type = "HIVSpectrum", age_resp = x) %>%
-          group_by(type, age_resp) %>%
-          mutate(e0 = ex[Age == 0])}) %>%
-          select(age_resp, type, e0, age = Age, lx) %>%
-          mutate(lx = lx/1e5)
+                                     hiv = HIV_prev[age == x] * 100,
+                                     art = HIV_art[age == x] * 100,
+                                     adult = "q45") %>% dplyr::pull()
+        lx_hiv_svd_comp_x <- DemoTools::lt_id_q_l(expit(hiv_svd_comp_x))
+        DemoTools::lt_abridged(lx = lx_hiv_svd_comp_x[c(0,1,seq(5,100,5))+1], Age = c(0,1,seq(5,100,5))) %>%
+          dplyr::mutate(type = "HIVSpectrum", age_resp = x) %>%
+          dplyr::group_by(type, age_resp) %>%
+          dplyr::mutate(e0 = ex[Age == 0])}) %>%
+          dplyr::select(age_resp, type, e0, age = Age, lx) %>%
+          dplyr::mutate(lx = lx/1e5)
         # if apply Brass, then look closer level
         if(brass_logit){
           brass_logit_e0 <- mlt_data %>%
-            group_by(type, age_resp) %>%
-            filter(abs(e0-brass_logit_e0) == min(abs(e0-brass_logit_e0))) %>%
-            distinct(type, age_resp, e0)
+            dplyr::group_by(type, age_resp) %>%
+            dplyr::filter(abs(e0-brass_logit_e0) == min(abs(e0-brass_logit_e0))) %>%
+            dplyr::distinct(type, age_resp, e0)
       }
     }
   # if using custom mlt
   }else{
     if(!all(colnames(mlt_data_input) %in% colnames(MortCast::MLTlookup))) stop("Be sure to have same col names and cathegories than MortCast::MLTlookup")
-    mlt_data <- mlt_data_input %>% mutate(type = "user", e0 = "user", age_resp = "all")
+    mlt_data <- mlt_data_input %>% dplyr::mutate(type = "user", e0 = "user", age_resp = "all")
     brass_logit_e0 <- data.frame(age = "all", age_resp = "all", type = "user", e0 = "user")
   }
 
   # compute probabilities to be matched against observed data
   this_mlt_family <- mlt_data %>%
-    group_by(age_resp, type, e0) %>%
-    mutate(ly = lx[age==y], py_n = pmin(lx/ly, 1)) %>%
-    select(age_resp, type, age, e0, lx_mlt = lx, ly_mlt = ly, py_n_mlt = py_n) %>%
-    ungroup() %>% arrange(age_resp, type, e0, age)
+    dplyr::group_by(age_resp, type, e0) %>%
+    dplyr::mutate(ly = lx[age==y], py_n = pmin(lx/ly, 1)) %>%
+    dplyr::select(age_resp, type, age, e0, lx_mlt = lx, ly_mlt = ly, py_n_mlt = py_n) %>%
+    dplyr::ungroup() %>% dplyr::arrange(age_resp, type, e0, age)
 
   # estimate conditional probabilities of survival using timaes coefficients
   orp_data <- data.frame(age = age, prop_not_orphan = prop_not_orphan, mac =  mac, n = age + 5) %>%
-    left_join(timaeus_coeff, by = c("n" = "age" )) %>%
-    mutate(age_n = age + n,
+    dplyr::left_join(timaeus_coeff, by = c("n" = "age" )) %>%
+    dplyr::mutate(age_n = age + n,
            age_mean = age + age_int/2,
            maternal = maternal,
            age_yplus_n = ifelse(!maternal, pmax(50, n + y), n + y), # page 226
-           prop_not_orphan_next = lead(prop_not_orphan),
+           prop_not_orphan_next = dplyr::lead(prop_not_orphan),
            py_n = ifelse(maternal,
                          a + b * mac + c * prop_not_orphan,
                          a + b * mac + c * prop_not_orphan + d * prop_not_orphan_next)) %>%
-    filter(between(py_n,0,1)) %>%
-    mutate(# seems two different versions in IUSSP (2012), excel template or pdf
+    dplyr::filter(dplyr::between(py_n,0,1)) %>%
+    dplyr::mutate(# seems two different versions in IUSSP (2012), excel template or pdf
            time = ifelse(maternal,
                          age_mean/2*(1-log(prop_not_orphan/((1-(mac+age_mean)/80)/(1-mac/80)))/3),
                          # age_mean/2*(1-log(prop_not_orphan)/3)+log((80-M-age_mean)/(80-M))/3,
@@ -250,34 +253,34 @@ orphanhood_one <- function(prop_not_orphan,
     # HIV and no custom input mlt
     if(is.HIV & is.null(mlt_data_input)){
       mlt_closest <- orp_data %>%
-        left_join(this_mlt_family %>%
-                    inner_join(brass_logit_e0, by = c("age_resp", "type", "e0")),
+        dplyr::left_join(this_mlt_family %>%
+                    dplyr::inner_join(brass_logit_e0, by = c("age_resp", "type", "e0")),
                   by = c("age" = "age_resp", "age_yplus_n" = "age")) %>%
-        ungroup %>% arrange(age, type, e0) %>%
-        mutate(alpha = -.5*log(1+(py_n/lx_mlt-1/ly_mlt)/(1-py_n)))
+        dplyr::ungroup %>% dplyr::arrange(age, type, e0) %>%
+        dplyr::mutate(alpha = -.5*log(1+(py_n/lx_mlt-1/ly_mlt)/(1-py_n)))
 
       # lx estimate
-      lx_out <- mlt_closest %>% select(-lx_mlt, -ly_mlt, -py_n_mlt) %>%
-        left_join(this_mlt_family %>%
-                    inner_join(brass_logit_e0, by = c("age_resp", "type", "e0")) %>%
-                    select(age_resp, type, e0, age_mlt = age, lx_mlt),
+      lx_out <- mlt_closest %>% dplyr::select(-lx_mlt, -ly_mlt, -py_n_mlt) %>%
+        dplyr::left_join(this_mlt_family %>%
+                    dplyr::inner_join(brass_logit_e0, by = c("age_resp", "type", "e0")) %>%
+                    dplyr::select(age_resp, type, e0, age_mlt = age, lx_mlt),
                   by = c("age" = "age_resp", "type", "e0")) %>%
-        mutate(lx_interp = 1 - logit_inv(alpha + logit(1-lx_mlt)))
+        dplyr::mutate(lx_interp = 1 - logit_inv(alpha + logit(1-lx_mlt)))
     # no HIV or custom input mlt
     }else{
       mlt_closest <- orp_data %>%
-        left_join(this_mlt_family %>%
-                    filter(e0 == unique(brass_logit_e0$e0)), by = c("age_yplus_n" = "age")) %>%
-        ungroup %>% arrange(type, e0, age) %>%
-        mutate(alpha = -.5*log(1+(py_n/lx_mlt-1/ly_mlt)/(1-py_n)))
+        dplyr::left_join(this_mlt_family %>%
+                    dplyr::filter(e0 == unique(brass_logit_e0$e0)), by = c("age_yplus_n" = "age")) %>%
+        dplyr::ungroup %>% dplyr::arrange(type, e0, age) %>%
+        dplyr::mutate(alpha = -.5*log(1+(py_n/lx_mlt-1/ly_mlt)/(1-py_n)))
 
       # lx estimate
       lx_out <- mlt_closest %>%
-        select(-lx_mlt, -ly_mlt, -py_n_mlt) %>%
-        left_join(this_mlt_family %>%
-                    filter(e0 == unique(brass_logit_e0$e0)) %>%
-                    select(type, e0, age_mlt = age, lx_mlt), by = c("type", "e0")) %>%
-        mutate(lx_interp = 1 - logit_inv(alpha + logit(1-lx_mlt)))
+        dplyr::select(-lx_mlt, -ly_mlt, -py_n_mlt) %>%
+        dplyr::left_join(this_mlt_family %>%
+                    dplyr::filter(e0 == unique(brass_logit_e0$e0)) %>%
+                    dplyr::select(type, e0, age_mlt = age, lx_mlt), by = c("type", "e0")) %>%
+        dplyr::mutate(lx_interp = 1 - logit_inv(alpha + logit(1-lx_mlt)))
     }
 
   # no brass, interpolate with MLT
@@ -285,55 +288,55 @@ orphanhood_one <- function(prop_not_orphan,
     # HIV
     if(is.HIV){
       # find level for each npy
-      obs_data <- orp_data %>% select(age_resp = age, age = age_yplus_n, py_n)
-      mlt_closest <- map_dfr(obs_data$age_resp, function(x){
-        obs_data_x <- obs_data %>% filter(age_resp == x) %>% select(-age_resp)
-        mlt_data_x <- this_mlt_family %>% filter(age_resp == x) %>% select(type,  age, e0, py_n = py_n_mlt)
-        interp_level_mlt(obs_data_x, mlt_data_x, "e0", "py_n") %>% mutate(age_resp = x)
+      obs_data <- orp_data %>% dplyr::select(age_resp = age, age = age_yplus_n, py_n)
+      mlt_closest <- purrr::map_dfr(obs_data$age_resp, function(x){
+        obs_data_x <- obs_data %>% dplyr::filter(age_resp == x) %>% dplyr::select(-age_resp)
+        mlt_data_x <- this_mlt_family %>% dplyr::filter(age_resp == x) %>% dplyr::select(type,  age, e0, py_n = py_n_mlt)
+        interp_level_mlt(obs_data_x, mlt_data_x, "e0", "py_n") %>% dplyr::mutate(age_resp = x)
       })
 
       # interpolated lx for each respondent age
-      lx_out <- orp_data %>% filter(!is.na(py_n)) %>%
-        left_join(mlt_closest %>% select(type, age_resp, e0_interp), by = c("age" = "age_resp")) %>%
+      lx_out <- orp_data %>% dplyr::filter(!is.na(py_n)) %>%
+        dplyr::left_join(mlt_closest %>% dplyr::select(type, age_resp, e0_interp), by = c("age" = "age_resp")) %>%
         split(list(.$age, .$type), drop = TRUE) %>%
-        map_df(function(X){
+        purrr::map_df(function(X){
           obs_data <- data.frame(age = c(0,1,seq(5,100,5)), e0 = X$e0_interp)
           mlt_data <- this_mlt_family %>%
-            filter(age_resp == unique(X$age)) %>%
-            select(type,  age, e0, lx = lx_mlt)
+            dplyr::filter(age_resp == unique(X$age)) %>%
+            dplyr::select(type,  age, e0, lx = lx_mlt)
           mlt_closest <- interp_level_mlt(obs_data, mlt_data, "lx", "e0")
-          return(data.frame(X, mlt_closest %>% select(age_mlt = age, lx_interp), row.names = NULL))
+          return(data.frame(X, mlt_closest %>% dplyr::select(age_mlt = age, lx_interp), row.names = NULL))
         })
 
     }else{
       # find level for each npy
-      obs_data <- orp_data %>% select(age_resp = age, age = age_yplus_n, py_n)
-      mlt_data <- this_mlt_family %>% select(type,  age, e0, py_n = py_n_mlt)
-      mlt_closest <- map_dfr(obs_data$age_resp, function(x){
-        obs_data_x <- obs_data %>% filter(age_resp == x) %>% select(-age_resp)
-        interp_level_mlt(obs_data_x, mlt_data, "e0", "py_n") %>% mutate(age_resp = x)
+      obs_data <- orp_data %>% dplyr::select(age_resp = age, age = age_yplus_n, py_n)
+      mlt_data <- this_mlt_family %>% dplyr::select(type,  age, e0, py_n = py_n_mlt)
+      mlt_closest <- purrr::map_dfr(obs_data$age_resp, function(x){
+        obs_data_x <- obs_data %>% dplyr::filter(age_resp == x) %>% dplyr::select(-age_resp)
+        interp_level_mlt(obs_data_x, mlt_data, "e0", "py_n") %>% dplyr::mutate(age_resp = x)
       })
 
       # interpolated lx for each respondent age
-      lx_out <- orp_data %>% filter(!is.na(py_n)) %>%
-        left_join(mlt_closest %>% select(type, age_resp, e0_interp), by = c("age" = "age_resp")) %>%
+      lx_out <- orp_data %>% dplyr::filter(!is.na(py_n)) %>%
+        dplyr::left_join(mlt_closest %>% dplyr::select(type, age_resp, e0_interp), by = c("age" = "age_resp")) %>%
         split(list(.$age, .$type), drop = TRUE) %>%
-        map_df(function(X){
+        purrr::map_df(function(X){
           obs_data <- data.frame(age = c(0,1,seq(5,100,5)), e0 = X$e0_interp)
-          mlt_data <- this_mlt_family %>% select(type,  age, e0, lx = lx_mlt) %>% filter(type == unique(X$type))
+          mlt_data <- this_mlt_family %>% dplyr::select(type,  age, e0, lx = lx_mlt) %>% dplyr::filter(type == unique(X$type))
           mlt_closest <- interp_level_mlt(obs_data, mlt_data, "lx", "e0")
-          return(data.frame(X, mlt_closest %>% select(age_mlt = age, lx_interp), row.names = NULL))
+          return(data.frame(X, mlt_closest %>% dplyr::select(age_mlt = age, lx_interp), row.names = NULL))
         })
     }
 
   }
 
   # return adult index
-  adult_mort <- lx_out %>% select(type, age, time_location, age_mlt, lx_interp) %>%
-    group_by_at(vars(-c(age_mlt, lx_interp))) %>%
-    summarise(q15_45 = 1-lx_interp[age_mlt==60]/lx_interp[age_mlt==15],
+  adult_mort <- lx_out %>% dplyr::select(type, age, time_location, age_mlt, lx_interp) %>%
+    dplyr::group_by_at(dplyr::vars(-c(age_mlt, lx_interp))) %>%
+    dplyr::summarise(q15_45 = 1-lx_interp[age_mlt==60]/lx_interp[age_mlt==15],
               q15_35 = 1-lx_interp[age_mlt==50]/lx_interp[age_mlt==15], .groups = "keep") %>%
-    ungroup()
+    dplyr::ungroup()
 
   # list of results to return
   return(list(adult_mort_index = adult_mort,
@@ -452,20 +455,16 @@ orphanhood_one <- function(prop_not_orphan,
 #'   lx = c(
 #'     0.8868, 0.8763, 0.8621, 0.8467, 0.8296,
 #'     0.8094, 0.7845, 0.7527, 0.7096, 0.6515,
-#'     0.5724, 0.4700, 0.3443, 0.2101, 0.0962
-#'   )
-#' )
+#'     0.5724, 0.4700, 0.3443, 0.2101, 0.0962))
 #'
 #' # Timaeus variant: Salomons 1986-1999 paternal orphanhood example.
 #' salomons_1986_1999_paternal <- orphanhood_two(
 #'   prop1_not_orphan = c(
 #'     0.9644, 0.9340, 0.8862, 0.8088,
-#'     0.7060, 0.5812, 0.4620, 0.3317
-#'   ),
+#'     0.7060, 0.5812, 0.4620, 0.3317),
 #'   prop2_not_orphan = c(
 #'     0.9710, 0.9454, 0.9071, 0.8493,
-#'     0.7717, 0.6568, 0.5375, 0.3891
-#'   ),
+#'     0.7717, 0.6568, 0.5375, 0.3891),
 #'   age1 = seq(5, 40, 5),
 #'   age2 = seq(5, 40, 5),
 #'   date1 = 1986.9,
@@ -569,7 +568,7 @@ orphanhood_one <- function(prop_not_orphan,
 #'   HIV_pmtct = sa_pmtct,
 #'   mlt_family = "CD_West"
 #' )
-#' round(sa_masq$p25_estimates$p25_n, 3)
+#' round(sa_masq$p25_estimates$p25_n, 3) - c(0.927, 0.884, 0.844, 0.815, 0.774, 0.736, 0.711, 0.687)
 #' }
 orphanhood_two <- function(prop1_not_orphan, prop2_not_orphan,
                            age1, age2,
@@ -740,12 +739,12 @@ orphanhood_two <- function(prop1_not_orphan, prop2_not_orphan,
   # return adult index
   lx_out <- partial_estimate$lx_estimates
   lx_out <- lx_out[!is.na(lx_out$lx_interp),]
-  adult_mort <- lx_out %>% ungroup %>% select(type, age, age_mlt, lx_interp) %>%
-    group_by_at(vars(-c(age_mlt, lx_interp))) %>%
-    summarise(q15_45 = 1-lx_interp[age_mlt==60]/lx_interp[age_mlt==15],
+  adult_mort <- lx_out %>% dplyr::ungroup() %>% dplyr::select(type, age, age_mlt, lx_interp) %>%
+    dplyr::group_by_at(dplyr::vars(-c(age_mlt, lx_interp))) %>%
+    dplyr::summarise(q15_45 = 1-lx_interp[age_mlt==60]/lx_interp[age_mlt==15],
               q15_35 = 1-lx_interp[age_mlt==50]/lx_interp[age_mlt==15],
               .groups = "keep") %>%
-    ungroup()
+    dplyr::ungroup()
 
   # list of results to return
   return(c(list(adult_mort_index = adult_mort,
@@ -778,7 +777,7 @@ orphanhood_two <- function(prop1_not_orphan, prop2_not_orphan,
 #' @param brass_logit_e0 Numeric life expectancy at birth used when
 #'   `brass_logit = TRUE`.
 #' @param HIV_prev,HIV_art,HIV_5q0 Optional HIV prevalence, ART coverage, and
-#'   child mortality inputs for the HIV variant.
+#'   child mortality inputs for the HIV variant. All must be proportions between 0 and 1.
 #' @param sex Character. `"f"` for female mortality or `"m"` for male mortality.
 #' @param y,z Numeric parental exact-age anchors used in the Timaeus conversion.
 #' @param timaeus_coeff Data frame of Timaeus coefficients for the selected
@@ -864,8 +863,8 @@ orphanhood_two_timaeus <- function(prop1_not_orphan, prop2_not_orphan,
   if(is.null(mlt_data_input)){
     if(!is.HIV){
       mlt_data <- MortCast::MLTlookup %>%
-        filter(type %in% mlt_family, sex == ifelse(sex == "f", 2, 1)) %>%
-        mutate(lx = lx/1e5)
+        dplyr::filter(type %in% mlt_family, sex == ifelse(sex == "f", 2, 1)) %>%
+        dplyr::mutate(lx = lx/1e5)
       # e0 should be rounded to proximate available level
       brass_logit_e0 <- round(brass_logit_e0/2.5,0)*2.5
     }else{
@@ -875,17 +874,17 @@ orphanhood_two_timaeus <- function(prop1_not_orphan, prop2_not_orphan,
         hiv_svd_comp_x <- predictNQX(this_sex,
                                      cm = HIV_5q0,
                                      am = x,
-                                     hiv = HIV_prev,
-                                     art = HIV_art,
-                                     adult = "q45") %>% pull()
-        lx_hiv_svd_comp_x <- lt_id_q_l(expit(hiv_svd_comp_x))
-        lt_abridged(lx = lx_hiv_svd_comp_x[c(0,1,seq(5,100,5))+1], Age = c(0,1,seq(5,100,5))) %>%
-          mutate(type = "HIVSpectrum") %>%
-          group_by(type) %>%
-          mutate(e0 = ex[Age == 0])}) %>%
-        bind_rows() %>%
-        select(type, e0, age = Age, lx) %>%
-        mutate(lx = lx/1e5)
+                                     hiv = HIV_prev * 100,
+                                     art = HIV_art * 100,
+                                     adult = "q45") %>% dplyr::pull()
+        lx_hiv_svd_comp_x <- DemoTools::lt_id_q_l(expit(hiv_svd_comp_x))
+        DemoTools::lt_abridged(lx = lx_hiv_svd_comp_x[c(0,1,seq(5,100,5))+1], Age = c(0,1,seq(5,100,5))) %>%
+          dplyr::mutate(type = "HIVSpectrum") %>%
+          dplyr::group_by(type) %>%
+          dplyr::mutate(e0 = ex[Age == 0])}) %>%
+        dplyr::bind_rows() %>%
+        dplyr::select(type, e0, age = Age, lx) %>%
+        dplyr::mutate(lx = lx/1e5)
       # If brass
       if(brass_logit){
         actual_levels <- unique(mlt_data$e0)
@@ -894,16 +893,16 @@ orphanhood_two_timaeus <- function(prop1_not_orphan, prop2_not_orphan,
       }
     }
   }else{
-    mlt_data <- mlt_data_input %>% mutate(type = "user", e0 = "user")
+    mlt_data <- mlt_data_input %>% dplyr::mutate(type = "user", e0 = "user")
     brass_logit_e0 <- "user"
   }
 
   # select family and standardize for same age_int, OAG and risk interval
   this_mlt_family <- mlt_data %>%
-    group_by(type, e0) %>%
-    mutate(lz = lx[age==z], pz_yplusn = pmin(lx/lz, 1)) %>%
-    select(type, age, e0, lx_mlt = lx, lz_mlt = lz, pz_yplusn_mlt = pz_yplusn) %>%
-    ungroup() %>% arrange(type, e0, age)
+    dplyr::group_by(type, e0) %>%
+    dplyr::mutate(lz = lx[age==z], pz_yplusn = pmin(lx/lz, 1)) %>%
+    dplyr::select(type, age, e0, lx_mlt = lx, lz_mlt = lz, pz_yplusn_mlt = pz_yplusn) %>%
+    dplyr::ungroup() %>% dplyr::arrange(type, e0, age)
 
     # need ages
     if(!any((age+5) %in% timaeus_coeff$age)) stop("Timaeus method needs adult ages of respondants (IUSSP, 2012)")
@@ -913,60 +912,60 @@ orphanhood_two_timaeus <- function(prop1_not_orphan, prop2_not_orphan,
                            prop1_not_orphan = prop1_not_orphan,
                            prop2_not_orphan = prop2_not_orphan,
                            mac1 =  mac1, mac2 =  mac2, n = age + 5) %>%
-      left_join(timaeus_coeff, by = c("n" = "age" )) %>%
-      mutate(maternal = maternal,
+      dplyr::left_join(timaeus_coeff, by = c("n" = "age" )) %>%
+      dplyr::mutate(maternal = maternal,
              age_n = age + n,
              age_yplus_n = y + n,
              prop_avg_not_orphan = sqrt(prop1_not_orphan * prop2_not_orphan),
              mac_avg = (mac1 + mac2)/2,
              r = log(prop2_not_orphan/prop1_not_orphan)/(date2-date1),
              S20_adj = sqrt(prop_avg_not_orphan[age==15] * prop_avg_not_orphan[age==20])) %>%
-      filter(age >= 20) %>%
-      mutate(r_cum = cumsum(r),
-             r_cum_5 = 5 * lag(r_cum, default = 0) + 2.5 * r,
+      dplyr::filter(age >= 20) %>%
+      dplyr::mutate(r_cum = cumsum(r),
+             r_cum_5 = 5 * dplyr::lag(r_cum, default = 0) + 2.5 * r,
              Sn_adj = prop_avg_not_orphan/S20_adj*exp(r_cum_5),
              pz_yplusn = ifelse(maternal,
                                 a + b * mac_avg + c * Sn_adj,
-                                a + b * mac_avg + c * Sn_adj + d * lead(Sn_adj)))
+                                a + b * mac_avg + c * Sn_adj + d * dplyr::lead(Sn_adj)))
 
     # find adult mortality depending if brass smoothing
     if(brass_logit | !is.null(mlt_data_input)){
 
       mlt_closest <- orp_data %>%
-        left_join(this_mlt_family %>% filter(e0 == brass_logit_e0), by = c("age_yplus_n" = "age")) %>%
-        ungroup %>% arrange(type, e0, age)
+        dplyr::left_join(this_mlt_family %>% dplyr::filter(e0 == brass_logit_e0), by = c("age_yplus_n" = "age")) %>%
+        dplyr::ungroup %>% dplyr::arrange(type, e0, age)
 
       # only level
       lx_out <- mlt_closest  %>%
-        mutate(alpha = -.5*log(1+(pz_yplusn/lx_mlt-1/lz_mlt)/(1-pz_yplusn))) %>%
-        select(-lx_mlt) %>%
-        left_join(this_mlt_family %>% filter(e0 == brass_logit_e0) %>%
-                    select(type, e0, age_mlt = age, lx_mlt), by = c("type", "e0")) %>%
-        mutate(logit_mlt_lx = logit(1-lx_mlt),
+        dplyr::mutate(alpha = -.5*log(1+(pz_yplusn/lx_mlt-1/lz_mlt)/(1-pz_yplusn))) %>%
+        dplyr::select(-lx_mlt) %>%
+        dplyr::left_join(this_mlt_family %>% dplyr::filter(e0 == brass_logit_e0) %>%
+                    dplyr::select(type, e0, age_mlt = age, lx_mlt), by = c("type", "e0")) %>%
+        dplyr::mutate(logit_mlt_lx = logit(1-lx_mlt),
                lx_interp =  1 - logit_inv( alpha + logit(1-lx_mlt))) %>%
-        select(age, prop1_not_orphan, prop2_not_orphan, mac1, mac2, type, alpha, age_mlt, lx_interp)
+        dplyr::select(age, prop1_not_orphan, prop2_not_orphan, mac1, mac2, type, alpha, age_mlt, lx_interp)
 
     }else{
       # find level for each np25
-      obs_data <- orp_data %>% select(age = age_yplus_n, pz_yplusn)
-      mlt_data <- this_mlt_family %>% select(type, age, e0, pz_yplusn = pz_yplusn_mlt)
+      obs_data <- orp_data %>% dplyr::select(age = age_yplus_n, pz_yplusn)
+      mlt_data <- this_mlt_family %>% dplyr::select(type, age, e0, pz_yplusn = pz_yplusn_mlt)
       mlt_closest <- interp_level_mlt(obs_data, mlt_data, "e0", "pz_yplusn")
 
       # not possible level values
-      ages_filter_out <- mlt_closest %>% filter(!between(e0_interp, e0_accept[1], e0_accept[2])) %>% pull(age)
+      ages_filter_out <- mlt_closest %>% dplyr::filter(!dplyr::between(e0_interp, e0_accept[1], e0_accept[2])) %>% dplyr::pull(age)
       if(length(ages_filter_out)>0 & verbose) message(paste0("Age ", ages_filter_out, " filtered out because not acceptable mortality level."))
 
       # interpolated lx for each respondent age
       lx_out <- orp_data %>%
-        inner_join(mlt_closest %>%
-                     filter(!age %in% ages_filter_out) %>%
-                     select(type, age_yplus_n = age, e0_interp), by = c("age_yplus_n")) %>%
+        dplyr::inner_join(mlt_closest %>%
+                     dplyr::filter(!age %in% ages_filter_out) %>%
+                     dplyr::select(type, age_yplus_n = age, e0_interp), by = c("age_yplus_n")) %>%
         split(list(.$type, .$age_n)) %>%
-        map_df(function(X){
+        purrr::map_df(function(X){
           obs_data <- data.frame(age = c(0,1,seq(5,100,5)), e0 = X$e0_interp)
-          mlt_data <- this_mlt_family %>% select(type,  age, e0, lx = lx_mlt) %>% filter(type == unique(X$type))
+          mlt_data <- this_mlt_family %>% dplyr::select(type,  age, e0, lx = lx_mlt) %>% dplyr::filter(type == unique(X$type))
           mlt_closest <- interp_level_mlt(obs_data, mlt_data, "lx", "e0")
-          return(data.frame(X, mlt_closest %>% select(age_mlt = age, lx_interp), row.names = NULL))
+          return(data.frame(X, mlt_closest %>% dplyr::select(age_mlt = age, lx_interp), row.names = NULL))
         })
     }
 
@@ -1001,7 +1000,7 @@ orphanhood_two_timaeus <- function(prop1_not_orphan, prop2_not_orphan,
 #' @param brass_logit_e0 Numeric life expectancy at birth used when
 #'   `brass_logit = TRUE`.
 #' @param HIV_prev,HIV_art,HIV_5q0 Optional HIV prevalence, ART coverage, and
-#'   child mortality inputs for the HIV variant.
+#'   child mortality inputs for the HIV variant. All must be proportions between 0 and 1.
 #' @param is.HIV Logical. Whether to use the HIV-adjusted one-observation
 #'   conversion.
 #'
@@ -1062,14 +1061,14 @@ orphanhood_two_preston_chen <- function(prop1_not_orphan, prop2_not_orphan,
                            prop1_not_orphan = prop1_not_orphan,
                            prop2_not_orphan = prop2_not_orphan,
                            mac1 =  mac1, mac2 =  mac2, n = age + 5) %>%
-      mutate(maternal = maternal,
+      dplyr::mutate(maternal = maternal,
              prop_avg_not_orphan = sqrt(prop1_not_orphan * prop2_not_orphan),
              mac_avg = (mac1 + mac2)/2,
              r = log(prop2_not_orphan/prop1_not_orphan)/(date2-date1),
              r_cum = cumsum(r),
-             r_cum_5 = 5 * lag(r_cum, default = 0) + 2.5 * r,
+             r_cum_5 = 5 * dplyr::lag(r_cum, default = 0) + 2.5 * r,
              prop_avg_not_orphan_adj = prop_avg_not_orphan*exp(r_cum_5)) %>%
-      filter(prop_avg_not_orphan_adj>=0)
+      dplyr::filter(prop_avg_not_orphan_adj>=0)
 
     # add hiv period data if is HIV
     if(is.HIV){
@@ -1089,8 +1088,8 @@ orphanhood_two_preston_chen <- function(prop1_not_orphan, prop2_not_orphan,
                              brass_logit_5q0 = HIV_5q0,
                              HIV_prev = HIV_prev,
                              HIV_art = HIV_art)$lx_estimates %>%
-      mutate(time_location = (date1 + date2)/2) %>%
-      select(age, prop_not_orphan, time_location, mac, type, age_mlt, lx_interp)
+      dplyr::mutate(time_location = (date1 + date2)/2) %>%
+      dplyr::select(age, prop_not_orphan, time_location, mac, type, age_mlt, lx_interp)
 
   return(list(lx_estimates = lx_out))
 }
@@ -1250,8 +1249,6 @@ orphanhood_two_masquellier_timaeus <- function(prop1_not_orphan, prop2_not_orpha
   if(is.null(mac1) | is.null(mac2)) stop("mac1 and mac2 are required")
   if(is.null(HIV_prev) | is.null(HIV_art) | is.null(HIV_pmtct)) stop("HIV_prev, HIV_art, and HIV_pmtct are required")
   if(!is.null(mlt_data_input) & !brass_logit) stop("With custom mlt is not possible to interpolate. Use brass_logit=TRUE")
-
-
   if(!is.numeric(date1)) date1 <- round(DemoTools::dec.date(date1), 2)
   if(!is.numeric(date2)) date2 <- round(DemoTools::dec.date(date2), 2)
   interc_t <- date2 - date1
@@ -1484,10 +1481,10 @@ orphanhood_two_masquellier_timaeus <- function(prop1_not_orphan, prop2_not_orpha
         hiv_svd_comp_x <- predictNQX("female",
                                      cm = HIV_5q0,
                                      am = x,
-                                     hiv = hiv_period,
-                                     art = art_period,
+                                     hiv = hiv_period * 100,
+                                     art = art_period * 100,
                                      adult = "q45") %>% dplyr::pull()
-        lx_hiv_svd_comp_x <- lt_id_q_l(expit(hiv_svd_comp_x))
+        lx_hiv_svd_comp_x <- DemoTools::lt_id_q_l(expit(hiv_svd_comp_x))
         DemoTools::lt_abridged(lx = lx_hiv_svd_comp_x[c(0, 1, seq(5, 100, 5)) + 1],
                                Age = c(0, 1, seq(5, 100, 5))) %>%
           dplyr::mutate(type = "HIVSpectrum") %>%
@@ -1569,6 +1566,14 @@ orphanhood_two_masquellier_timaeus <- function(prop1_not_orphan, prop2_not_orpha
 
 # hiv svd.comp model. Coded by Sarah Hertog based on model from Sam Clark (https://github.com/sinafala/svd-comp)
 
+# Helper functions logit transformation  without dividin by 2
+expit_2 <- function(x) { 
+  return(exp(x)/(1 + exp(x))) 
+}
+logit_2 <- function(x) {
+  return(log(x/(1 - x))) 
+}
+
 ## sex="female"; cm=hiv.countries.f$q5; hiv=hiv.countries.f$hiv; art=hiv.countries.f$art; adult="q35"; am=NULL
 predictNQX <- function(sex, cm, am=NULL, hiv, art, adult, im=NULL) {
   # sex: "female" or "male"
@@ -1579,8 +1584,8 @@ predictNQX <- function(sex, cm, am=NULL, hiv, art, adult, im=NULL) {
   # adult: "q45" or "q35"
   # im: vector of 1q0 values
 
-  # Logit transform
-  cml <- logit(cm)
+  # logit
+  cml <- logit_2(cm)
 
   # predict 1q0
   if(missing(im)) {
@@ -1591,7 +1596,7 @@ predictNQX <- function(sex, cm, am=NULL, hiv, art, adult, im=NULL) {
     )
     iml <- predict(mods.r[[sex]]$q0, newdata=preds.q0)
   } else{
-    iml <- logit(im)
+    iml <- logit_2(im)
   }
 
   # predict adult mx
@@ -1604,7 +1609,7 @@ predictNQX <- function(sex, cm, am=NULL, hiv, art, adult, im=NULL) {
     )
     aml <- predict(mods.r[[sex]][[adult]]$aml, newdata=preds.aml)
   } else {
-    aml <- logit(am)
+    aml <- logit_2(am)
   }
 
   preds.vs <- data.frame(
@@ -1626,7 +1631,7 @@ predictNQX <- function(sex, cm, am=NULL, hiv, art, adult, im=NULL) {
                             q5.ref = cm[i], sex = sex, qadult.ref = am[i],
                             adult = adult, q0.ref = iml[i])
     if(missing(am)) input.list[[i]]$qadult.ref <- -9999
-    #            if(missing(am)) input.list[[i]]$qadult.ref <- expit(aml[i])
+    #            if(missing(am)) input.list[[i]]$qadult.ref <- expit_2(aml[i])
   }
 
   opt.out <- lapply(input.list, function (x) { optim(x$ws, fn = error.svd,
@@ -1667,7 +1672,7 @@ error.svd <- function(weights, sex, q5.ref, qadult.ref, adult, q0.ref) {
   # Splice in q0
   r.p[1,] <- q0.ref
 
-  r.p.exp <- expit(r.p)
+  r.p.exp <- expit_2(r.p)
 
   # Predict q5
   q5.pred <- 1-sapply(1-r.p.exp[1:5,,drop=FALSE], prod)

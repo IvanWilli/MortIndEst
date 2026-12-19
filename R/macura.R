@@ -52,7 +52,7 @@ orphanhood_macura <- function(NO, age_NO, date, pi,
                          Sx = Sx, pi = pi, NO = NO, age_NO = age_NO, 
                          period = period, method = "L-BFGS-B")
   alphas_optim <- cumsum(optim_star_NO$par) 
-  lt_out <- map_df(1:ages, function(i){
+  lt_out <- purrr::map_df(1:ages, function(i){
     lx_hat <- 1 - logit_inv(alphas_optim[i] + logit(1-lx))
     this_age <- age[i]
     DemoTools::lt_abridged(lx = lx_hat[1:22], Age = c(0,1,seq(5,100,5)), Sex = sex) %>% 
@@ -74,9 +74,9 @@ get_NO <- function(alphas, Sx, pi, age, period = TRUE){
   U <- lapply(1:ages, function(x) do_U(Sx_hat[[x]]))
   U[[1]] <- U[[1]]^.5 # first mothers survive half period 
   if(!period){
-    U_cum <- U %>% map2(1:length(U), function(x, y) expm::`%^%`(x, y))
+    U_cum <- U %>% purrr::map2(1:length(U), function(x, y) expm::`%^%`(x, y))
   }else{
-    U_cum <- U %>% accumulate(function(a,b) a %*% b) 
+    U_cum <- U %>% purrr::accumulate(function(a,b) a %*% b) 
   }
   if(length(pi)<length(U_cum)){
     for(i in (length(pi)+1):length(U_cum)){pi[[i]] <- pi[[length(pi)]]}

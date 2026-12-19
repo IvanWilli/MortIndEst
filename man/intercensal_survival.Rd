@@ -18,8 +18,7 @@ intercensal_survival(
   e0_accept = c(20, 100),
   q01_q05 = NULL,
   mlt_e0_logit_feeney = NULL,
-  span_pre_smooth = NULL,
-  mlt_input_data = NULL,
+  mlt_data_input = NULL,
   HIV_prev = NULL,
   HIV_art = NULL,
   extrapLaw = "makeham",
@@ -53,17 +52,15 @@ intercensal_survival(
 
 \item{e0_accept}{integer vector. Range acceptable when calculating the median of implied level by age (avoid non-possible extrapolations). By deafult between 20 and 100.}
 
-\item{q01_q05}{numeric. Both values in case final life table be computed considering child mortality input values.}
+\item{q01_q05}{numeric vector. Infant (1q0) and under-five (5q0) death probabilities, in that order, used to compute the final life table. Supply proportions between 0 and 1, for example \code{c(0.03, 0.05)} for 3\% and 5\%.}
 
 \item{mlt_e0_logit_feeney}{numeric. Level as reference in \code{logit} and \code{feeney} methods.}
 
-\item{span_pre_smooth}{numeric. smooth is applied to survival ratios by age in case is not null. Value is \code{span} parameter from \code{loess} function (between 0 and 1). Default \code{FALSE}.}
+\item{mlt_data_input}{data.frame. By default is used data from  \code{Morcast} package. But specific model can be included (be sure same columns are included with same names), ant that \code{mlt_family} be included as category in \code{type} column.}
 
-\item{mlt_input_data}{data.frame. By default is used data from  \code{Morcast} package. But specific model can be included (be sure same columns are included with same names), ant that \code{mlt_family} be included as category in \code{type} column.}
+\item{HIV_prev}{numeric. Population-based HIV prevalence, expressed as a proportion between 0 and 1 (for example, \code{0.10} for 10\%). Supply together with \code{HIV_art} to use the HIV/AIDS variant based on Spectrum patterns.}
 
-\item{HIV_prev}{numeric. Estimates of population-based estimate of HIV prevalence by age. If some value is assigned, then will be assumed AIDS variation of the method based on Spectrum patterns.}
-
-\item{HIV_art}{numeric. Estimate of proportion using antiretroviral therapy (ART).}
+\item{HIV_art}{numeric. Antiretroviral therapy (ART) coverage, expressed as a proportion between 0 and 1 (for example, \code{0.50} for 50\%). Supply together with \code{HIV_prev}.}
 
 \item{extrapLaw}{character. Which mortality law is chosen for extension to 100 age in lt output. See \code{Demotools::lt_abridged} for mode details}
 
@@ -120,8 +117,7 @@ india_fproj <- intercensal_survival(
   e0_accept = c(51,57),
   ages_fit = seq(0,40,5))
 
-# Feeney (2002, ESA/P/WP.175): japan females 1960-1970. OK - level at age 5, 68.7 (page 27)
-# level 72.5 has ~ e80=6.06. It´s not exact but very accurate
+# Feeney (2002, ESA/P/WP.175): japan females 1960-1970. 
 japan_feeney <- intercensal_survival(
   c1 <- c(3831870,4502304,5397061,4630775,4193184,4114704,3770907,3274822,
           2744786,2559755,2160716,1839025,1494043,1133409,870238,577972,313781, 131547),
@@ -136,8 +132,10 @@ japan_feeney <- intercensal_survival(
   method = "feeney",
   ages_fit = 5,
   mlt_e0_logit_feeney = 72.5)
+# OK - level at age 5, 68.7 (page 27). 
+# level 72.5 has ~ e80=6.06. It´s not exact but very accurate
 
-# Preston (1983) logit - r. Indian Females 1961-1971 - OK e5 = 51
+# Preston (1983) logit - r. Indian Females 1961-1971
 india_preston <- intercensal_surv_Preston_logit_var_r(
         c1 = c(32889570, 31569832, 23003038, 17262494, 19113102, 18031562,
                14837941, 11846139, 10758321, 8310282, 7966324, 4540060, 5521764,
@@ -154,10 +152,10 @@ india_preston <- intercensal_surv_Preston_logit_var_r(
        mlt_e0 = 50,
        ages_fit = seq(5,65,5),
        q0_5 = 1 - .776)
+# OK e5 = 51
 
 # variable-r (Preston-Bennet): PANAMA 1960-1970 from UNX (Table 186). - OK
 # It´s picked ages_fit 10:30 as Manual choose, because growing too much below that
-# promedio e(10) 17.1 ~ 60.3, en comparación con 60.1
 panama_var_r <- intercensal_survival(
   c1 = c(90071,76598,63635,54431,45634,37818,32179,28724,23974,20618,15068,11999,10283,6737,5242,6756),
   c2 = c(114017,106944,85253,73381,63010,50924,40885,36115,29409,25360,21775,17632,13004,10061,6690,9873),
@@ -170,4 +168,5 @@ panama_var_r <- intercensal_survival(
   method = "var-r",
   ages_fit = 10:30)
 }
+# average e(10) 17.1 ~ 60.3, pretty close to 60.1
 }
