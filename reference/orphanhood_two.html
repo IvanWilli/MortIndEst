@@ -270,20 +270,16 @@ orphanhood in two inquiries.</p>
 <span class="r-in"><span>  lx <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>    <span class="fl">0.8868</span>, <span class="fl">0.8763</span>, <span class="fl">0.8621</span>, <span class="fl">0.8467</span>, <span class="fl">0.8296</span>,</span></span>
 <span class="r-in"><span>    <span class="fl">0.8094</span>, <span class="fl">0.7845</span>, <span class="fl">0.7527</span>, <span class="fl">0.7096</span>, <span class="fl">0.6515</span>,</span></span>
-<span class="r-in"><span>    <span class="fl">0.5724</span>, <span class="fl">0.4700</span>, <span class="fl">0.3443</span>, <span class="fl">0.2101</span>, <span class="fl">0.0962</span></span></span>
-<span class="r-in"><span>  <span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span>    <span class="fl">0.5724</span>, <span class="fl">0.4700</span>, <span class="fl">0.3443</span>, <span class="fl">0.2101</span>, <span class="fl">0.0962</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Timaeus variant: Salomons 1986-1999 paternal orphanhood example.</span></span></span>
 <span class="r-in"><span><span class="va">salomons_1986_1999_paternal</span> <span class="op">&lt;-</span> <span class="fu">orphanhood_two</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  prop1_not_orphan <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>    <span class="fl">0.9644</span>, <span class="fl">0.9340</span>, <span class="fl">0.8862</span>, <span class="fl">0.8088</span>,</span></span>
-<span class="r-in"><span>    <span class="fl">0.7060</span>, <span class="fl">0.5812</span>, <span class="fl">0.4620</span>, <span class="fl">0.3317</span></span></span>
-<span class="r-in"><span>  <span class="op">)</span>,</span></span>
+<span class="r-in"><span>    <span class="fl">0.7060</span>, <span class="fl">0.5812</span>, <span class="fl">0.4620</span>, <span class="fl">0.3317</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  prop2_not_orphan <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
 <span class="r-in"><span>    <span class="fl">0.9710</span>, <span class="fl">0.9454</span>, <span class="fl">0.9071</span>, <span class="fl">0.8493</span>,</span></span>
-<span class="r-in"><span>    <span class="fl">0.7717</span>, <span class="fl">0.6568</span>, <span class="fl">0.5375</span>, <span class="fl">0.3891</span></span></span>
-<span class="r-in"><span>  <span class="op">)</span>,</span></span>
+<span class="r-in"><span>    <span class="fl">0.7717</span>, <span class="fl">0.6568</span>, <span class="fl">0.5375</span>, <span class="fl">0.3891</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  age1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">40</span>, <span class="fl">5</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  age2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">40</span>, <span class="fl">5</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  date1 <span class="op">=</span> <span class="fl">1986.9</span>,</span></span>
@@ -295,14 +291,9 @@ orphanhood in two inquiries.</p>
 <span class="r-in"><span>  mlt_data_input <span class="op">=</span> <span class="va">standard_iusssp</span>,</span></span>
 <span class="r-in"><span>  brass_logit <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in `::`(., dplyr, ungroup):</span> 3 arguments passed to '::' which requires 2</span>
 <span class="r-in"><span><span class="va">salomons_1986_1999_paternal</span><span class="op">$</span><span class="va">adult_mort_index</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 4 × 4</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   type    age q15_45 q15_35</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> user     20  0.185  0.101</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> user     25  0.196  0.107</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> user     30  0.198  0.109</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> user     35  0.196  0.107</span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'salomons_1986_1999_paternal' not found</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Preston-Chen variant: Panama 1977-1980 maternal orphanhood example.</span></span></span>
 <span class="r-in"><span><span class="va">panama_1977_1980</span> <span class="op">&lt;-</span> <span class="fu">orphanhood_two</span><span class="op">(</span></span></span>
@@ -405,8 +396,8 @@ orphanhood in two inquiries.</p>
 <span class="r-in"><span>  HIV_pmtct <span class="op">=</span> <span class="va">sa_pmtct</span>,</span></span>
 <span class="r-in"><span>  mlt_family <span class="op">=</span> <span class="st">"CD_West"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">sa_masq</span><span class="op">$</span><span class="va">p25_estimates</span><span class="op">$</span><span class="va">p25_n</span>, <span class="fl">3</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.927 0.884 0.844 0.815 0.774 0.736 0.711 0.687</span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">sa_masq</span><span class="op">$</span><span class="va">p25_estimates</span><span class="op">$</span><span class="va">p25_n</span>, <span class="fl">3</span><span class="op">)</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.927</span>, <span class="fl">0.884</span>, <span class="fl">0.844</span>, <span class="fl">0.815</span>, <span class="fl">0.774</span>, <span class="fl">0.736</span>, <span class="fl">0.711</span>, <span class="fl">0.687</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0 0 0 0 0 0 0 0</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

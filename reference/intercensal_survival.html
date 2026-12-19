@@ -76,8 +76,7 @@ An option for considering HIV populations is using the Spectrum model (Stover an
 <span>  e0_accept <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">100</span><span class="op">)</span>,</span>
 <span>  q01_q05 <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  mlt_e0_logit_feeney <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  span_pre_smooth <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  mlt_input_data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  mlt_data_input <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  HIV_prev <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  HIV_art <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  extrapLaw <span class="op">=</span> <span class="st">"makeham"</span>,</span>
@@ -132,27 +131,23 @@ An option for considering HIV populations is using the Spectrum model (Stover an
 
 
 <dt id="arg-q-q-">q01_q05<a class="anchor" aria-label="anchor" href="#arg-q-q-"></a></dt>
-<dd><p>numeric. Both values in case final life table be computed considering child mortality input values.</p></dd>
+<dd><p>numeric vector. Infant (1q0) and under-five (5q0) death probabilities, in that order, used to compute the final life table. Supply proportions between 0 and 1, for example <code>c(0.03, 0.05)</code> for 3% and 5%.</p></dd>
 
 
 <dt id="arg-mlt-e-logit-feeney">mlt_e0_logit_feeney<a class="anchor" aria-label="anchor" href="#arg-mlt-e-logit-feeney"></a></dt>
 <dd><p>numeric. Level as reference in <code>logit</code> and <code>feeney</code> methods.</p></dd>
 
 
-<dt id="arg-span-pre-smooth">span_pre_smooth<a class="anchor" aria-label="anchor" href="#arg-span-pre-smooth"></a></dt>
-<dd><p>numeric. smooth is applied to survival ratios by age in case is not null. Value is <code>span</code> parameter from <code>loess</code> function (between 0 and 1). Default <code>FALSE</code>.</p></dd>
-
-
-<dt id="arg-mlt-input-data">mlt_input_data<a class="anchor" aria-label="anchor" href="#arg-mlt-input-data"></a></dt>
+<dt id="arg-mlt-data-input">mlt_data_input<a class="anchor" aria-label="anchor" href="#arg-mlt-data-input"></a></dt>
 <dd><p>data.frame. By default is used data from  <code>Morcast</code> package. But specific model can be included (be sure same columns are included with same names), ant that <code>mlt_family</code> be included as category in <code>type</code> column.</p></dd>
 
 
 <dt id="arg-hiv-prev">HIV_prev<a class="anchor" aria-label="anchor" href="#arg-hiv-prev"></a></dt>
-<dd><p>numeric. Estimates of population-based estimate of HIV prevalence by age. If some value is assigned, then will be assumed AIDS variation of the method based on Spectrum patterns.</p></dd>
+<dd><p>numeric. Population-based HIV prevalence, expressed as a proportion between 0 and 1 (for example, <code>0.10</code> for 10%). Supply together with <code>HIV_art</code> to use the HIV/AIDS variant based on Spectrum patterns.</p></dd>
 
 
 <dt id="arg-hiv-art">HIV_art<a class="anchor" aria-label="anchor" href="#arg-hiv-art"></a></dt>
-<dd><p>numeric. Estimate of proportion using antiretroviral therapy (ART).</p></dd>
+<dd><p>numeric. Antiretroviral therapy (ART) coverage, expressed as a proportion between 0 and 1 (for example, <code>0.50</code> for 50%). Supply together with <code>HIV_prev</code>.</p></dd>
 
 
 <dt id="arg-extraplaw">extrapLaw<a class="anchor" aria-label="anchor" href="#arg-extraplaw"></a></dt>
@@ -212,8 +207,7 @@ An option for considering HIV populations is using the Spectrum model (Stover an
 <span class="r-in"><span>  e0_accept <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">51</span>,<span class="fl">57</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  ages_fit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">0</span>,<span class="fl">40</span>,<span class="fl">5</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Feeney (2002, ESA/P/WP.175): japan females 1960-1970. OK - level at age 5, 68.7 (page 27)</span></span></span>
-<span class="r-in"><span><span class="co"># level 72.5 has ~ e80=6.06. It´s not exact but very accurate</span></span></span>
+<span class="r-in"><span><span class="co"># Feeney (2002, ESA/P/WP.175): japan females 1960-1970. </span></span></span>
 <span class="r-in"><span><span class="va">japan_feeney</span> <span class="op">&lt;-</span> <span class="fu">intercensal_survival</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">c1</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3831870</span>,<span class="fl">4502304</span>,<span class="fl">5397061</span>,<span class="fl">4630775</span>,<span class="fl">4193184</span>,<span class="fl">4114704</span>,<span class="fl">3770907</span>,<span class="fl">3274822</span>,</span></span>
 <span class="r-in"><span>          <span class="fl">2744786</span>,<span class="fl">2559755</span>,<span class="fl">2160716</span>,<span class="fl">1839025</span>,<span class="fl">1494043</span>,<span class="fl">1133409</span>,<span class="fl">870238</span>,<span class="fl">577972</span>,<span class="fl">313781</span>, <span class="fl">131547</span><span class="op">)</span>,</span></span>
@@ -228,8 +222,10 @@ An option for considering HIV populations is using the Spectrum model (Stover an
 <span class="r-in"><span>  method <span class="op">=</span> <span class="st">"feeney"</span>,</span></span>
 <span class="r-in"><span>  ages_fit <span class="op">=</span> <span class="fl">5</span>,</span></span>
 <span class="r-in"><span>  mlt_e0_logit_feeney <span class="op">=</span> <span class="fl">72.5</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># OK - level at age 5, 68.7 (page 27). </span></span></span>
+<span class="r-in"><span><span class="co"># level 72.5 has ~ e80=6.06. It´s not exact but very accurate</span></span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Preston (1983) logit - r. Indian Females 1961-1971 - OK e5 = 51</span></span></span>
+<span class="r-in"><span><span class="co"># Preston (1983) logit - r. Indian Females 1961-1971</span></span></span>
 <span class="r-in"><span><span class="va">india_preston</span> <span class="op">&lt;-</span> <span class="fu">intercensal_surv_Preston_logit_var_r</span><span class="op">(</span></span></span>
 <span class="r-in"><span>        c1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">32889570</span>, <span class="fl">31569832</span>, <span class="fl">23003038</span>, <span class="fl">17262494</span>, <span class="fl">19113102</span>, <span class="fl">18031562</span>,</span></span>
 <span class="r-in"><span>               <span class="fl">14837941</span>, <span class="fl">11846139</span>, <span class="fl">10758321</span>, <span class="fl">8310282</span>, <span class="fl">7966324</span>, <span class="fl">4540060</span>, <span class="fl">5521764</span>,</span></span>
@@ -246,10 +242,10 @@ An option for considering HIV populations is using the Spectrum model (Stover an
 <span class="r-in"><span>       mlt_e0 <span class="op">=</span> <span class="fl">50</span>,</span></span>
 <span class="r-in"><span>       ages_fit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">5</span>,<span class="fl">65</span>,<span class="fl">5</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>       q0_5 <span class="op">=</span> <span class="fl">1</span> <span class="op">-</span> <span class="fl">.776</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># OK e5 = 51</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># variable-r (Preston-Bennet): PANAMA 1960-1970 from UNX (Table 186). - OK</span></span></span>
 <span class="r-in"><span><span class="co"># It´s picked ages_fit 10:30 as Manual choose, because growing too much below that</span></span></span>
-<span class="r-in"><span><span class="co"># promedio e(10) 17.1 ~ 60.3, en comparación con 60.1</span></span></span>
 <span class="r-in"><span><span class="va">panama_var_r</span> <span class="op">&lt;-</span> <span class="fu">intercensal_survival</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  c1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">90071</span>,<span class="fl">76598</span>,<span class="fl">63635</span>,<span class="fl">54431</span>,<span class="fl">45634</span>,<span class="fl">37818</span>,<span class="fl">32179</span>,<span class="fl">28724</span>,<span class="fl">23974</span>,<span class="fl">20618</span>,<span class="fl">15068</span>,<span class="fl">11999</span>,<span class="fl">10283</span>,<span class="fl">6737</span>,<span class="fl">5242</span>,<span class="fl">6756</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  c2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">114017</span>,<span class="fl">106944</span>,<span class="fl">85253</span>,<span class="fl">73381</span>,<span class="fl">63010</span>,<span class="fl">50924</span>,<span class="fl">40885</span>,<span class="fl">36115</span>,<span class="fl">29409</span>,<span class="fl">25360</span>,<span class="fl">21775</span>,<span class="fl">17632</span>,<span class="fl">13004</span>,<span class="fl">10061</span>,<span class="fl">6690</span>,<span class="fl">9873</span><span class="op">)</span>,</span></span>
@@ -262,6 +258,7 @@ An option for considering HIV populations is using the Spectrum model (Stover an
 <span class="r-in"><span>  method <span class="op">=</span> <span class="st">"var-r"</span>,</span></span>
 <span class="r-in"><span>  ages_fit <span class="op">=</span> <span class="fl">10</span><span class="op">:</span><span class="fl">30</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-in"><span><span class="co"># average e(10) 17.1 ~ 60.3, pretty close to 60.1</span></span></span>
 </code></pre></div>
     </div>
   </div>

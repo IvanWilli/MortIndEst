@@ -141,7 +141,7 @@ smoothing against the selected or supplied standard.</p></dd>
 
 <dt id="arg-hiv-prev-hiv-art-hiv-q-">HIV_prev, HIV_art, HIV_5q0<a class="anchor" aria-label="anchor" href="#arg-hiv-prev-hiv-art-hiv-q-"></a></dt>
 <dd><p>Optional HIV prevalence, ART coverage, and
-child mortality inputs for the HIV variant.</p></dd>
+child mortality inputs for the HIV variant. All must be proportions between 0 and 1.</p></dd>
 
 
 <dt id="arg-sex">sex<a class="anchor" aria-label="anchor" href="#arg-sex"></a></dt>
@@ -222,21 +222,9 @@ range.</p></dd>
 <span class="r-in"><span>  e0_accept <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">20</span>, <span class="fl">100</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  verbose <span class="op">=</span> <span class="cn">FALSE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in `::`(., dplyr, ungroup):</span> 3 arguments passed to '::' which requires 2</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">salomons_1986_1999_paternal</span><span class="op">$</span><span class="va">lx_estimates</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   age prop1_not_orphan prop2_not_orphan  mac1  mac2 type      alpha age_mlt</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  20           0.8088           0.8493 34.08 34.08 user -0.2555619      15</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  20           0.8088           0.8493 34.08 34.08 user -0.2555619      20</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  20           0.8088           0.8493 34.08 34.08 user -0.2555619      25</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  20           0.8088           0.8493 34.08 34.08 user -0.2555619      30</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  20           0.8088           0.8493 34.08 34.08 user -0.2555619      35</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  20           0.8088           0.8493 34.08 34.08 user -0.2555619      40</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   lx_interp</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 0.9288784</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 0.9219379</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 0.9124534</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 0.9020377</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 0.8903107</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 0.8762340</span>
+<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'salomons_1986_1999_paternal' not found</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
