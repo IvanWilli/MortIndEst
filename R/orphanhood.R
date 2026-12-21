@@ -256,7 +256,7 @@ orphanhood_one <- function(prop_not_orphan,
         dplyr::left_join(this_mlt_family %>%
                     dplyr::inner_join(brass_logit_e0, by = c("age_resp", "type", "e0")),
                   by = c("age" = "age_resp", "age_yplus_n" = "age")) %>%
-        dplyr::ungroup %>% dplyr::arrange(age, type, e0) %>%
+        dplyr::ungroup() %>% dplyr::arrange(age, type, e0) %>%
         dplyr::mutate(alpha = -.5*log(1+(py_n/lx_mlt-1/ly_mlt)/(1-py_n)))
 
       # lx estimate
@@ -271,7 +271,7 @@ orphanhood_one <- function(prop_not_orphan,
       mlt_closest <- orp_data %>%
         dplyr::left_join(this_mlt_family %>%
                     dplyr::filter(e0 == unique(brass_logit_e0$e0)), by = c("age_yplus_n" = "age")) %>%
-        dplyr::ungroup %>% dplyr::arrange(type, e0, age) %>%
+        dplyr::ungroup() %>% dplyr::arrange(type, e0, age) %>%
         dplyr::mutate(alpha = -.5*log(1+(py_n/lx_mlt-1/ly_mlt)/(1-py_n)))
 
       # lx estimate
@@ -933,7 +933,7 @@ orphanhood_two_timaeus <- function(prop1_not_orphan, prop2_not_orphan,
 
       mlt_closest <- orp_data %>%
         dplyr::left_join(this_mlt_family %>% dplyr::filter(e0 == brass_logit_e0), by = c("age_yplus_n" = "age")) %>%
-        dplyr::ungroup %>% dplyr::arrange(type, e0, age)
+        dplyr::ungroup() %>% dplyr::arrange(type, e0, age)
 
       # only level
       lx_out <- mlt_closest  %>%
