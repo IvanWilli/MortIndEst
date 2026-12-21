@@ -291,9 +291,14 @@ orphanhood in two inquiries.</p>
 <span class="r-in"><span>  mlt_data_input <span class="op">=</span> <span class="va">standard_iusssp</span>,</span></span>
 <span class="r-in"><span>  brass_logit <span class="op">=</span> <span class="cn">TRUE</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error in `::`(., dplyr, ungroup):</span> 3 arguments passed to '::' which requires 2</span>
 <span class="r-in"><span><span class="va">salomons_1986_1999_paternal</span><span class="op">$</span><span class="va">adult_mort_index</span></span></span>
-<span class="r-err co"><span class="r-pr">#&gt;</span> <span class="error">Error:</span> object 'salomons_1986_1999_paternal' not found</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 4 × 4</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   type    age q15_45 q15_35</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> user     20  0.185  0.101</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">2</span> user     25  0.196  0.107</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">3</span> user     30  0.198  0.109</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">4</span> user     35  0.196  0.107</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Preston-Chen variant: Panama 1977-1980 maternal orphanhood example.</span></span></span>
 <span class="r-in"><span><span class="va">panama_1977_1980</span> <span class="op">&lt;-</span> <span class="fu">orphanhood_two</span><span class="op">(</span></span></span>
